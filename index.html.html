@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlgeMon: The Perfect Square League</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    /* =====================================================================
+       CUSTOM RETRO-FUTURISTIC POKEMON STADIUM STYLES & ANIMATIONS
+       ===================================================================== */
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-rpg {
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    /* Arena Backgrounds */
+    .arena-gym1 {
+      background: linear-gradient(180deg, #0284c7 0%, #38bdf8 48%, #15803d 48%, #166534 100%);
+    }
+    .arena-gym2 {
+      background: linear-gradient(180deg, #4c1d95 0%, #7c3aed 48%, #5b21b6 48%, #2e1065 100%);
+    }
+    .arena-gym3 {
+      background: linear-gradient(180deg, #090d16 0%, #312e81 48%, #1e1b4b 48%, #020617 100%);
+    }
+
+    /* Idle Bounce */
+    @keyframes idleBounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-bounce-slow {
+      animation: idleBounce 2.5s ease-in-out infinite;
+    }
+
+    /* Arena / Sprite Shake */
+    @keyframes shakeHit {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1.5deg); }
+      40% { transform: translateX(8px) rotate(1.5deg); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shakeHit 0.42s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* Hit Flash */
+    @keyframes hitFlash {
+      0%, 100% { filter: brightness(1); opacity: 1; }
+      25%, 75% { filter: brightness(2.6) saturate(0); opacity: 0.35; }
+      50% { filter: brightness(1.2); opacity: 1; }
+    }
+    .animate-flash {
+      animation: hitFlash 0.45s ease-in-out;
+    }
+
+    /* Evolution Glow */
+    @keyframes evolvePulse {
+      0% { filter: brightness(1) drop-shadow(0 0 0px #facc15); transform: scale(1); }
+      50% { filter: brightness(2.8) drop-shadow(0 0 28px #facc15); transform: scale(1.16); }
+      100% { filter: brightness(1) drop-shadow(0 0 14px #38bdf8); transform: scale(1.04); }
+    }
+    .animate-evolve {
+      animation: evolvePulse 0.85s ease-in-out forwards;
+    }
+
+    /* Floating Damage Popup */
+    @keyframes floatDamage {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.75); }
+      20% { opacity: 1; transform: translate(-50%, -12px) scale(1.15); }
+      80% { opacity: 1; transform: translate(-50%, -34px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -50px) scale(0.95); }
+    }
+    .damage-popup {
+      position: absolute;
+      left: 50%;
+      top: 18%;
+      z-index: 30;
+      pointer-events: none;
+      animation: floatDamage 1.05s ease-out forwards;
+      text-shadow: 0 3px 8px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Tactile Arcade Buttons */
+    .rpg-btn {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+    }
+    .rpg-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+    }
+    .rpg-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+    }
+    .rpg-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Smooth HP Bar */
+    .hp-bar-fill {
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen selection:bg-indigo-500 selection:text-white">
+
+  <!-- =====================================================================
+       TOP NAVIGATION HEADER
+       ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-indigo-500/30 shadow-lg">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand / Home -->
+      <button onclick="goHome()" class="flex items-center gap-2.5 group text-left focus:outline-none">
+        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-rose-500 to-red-600 border-2 border-white flex items-center justify-center shadow-md group-hover:rotate-12 transition-transform">
+          <div class="w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-900"></div>
+        </div>
+        <div>
+          <h1 class="font-rpg text-lg sm:text-xl font-extrabold leading-tight bg-gradient-to-r from-amber-300 via-yellow-200 to-sky-300 bg-clip-text text-transparent">
+            AlgeMon
+          </h1>
+          <p class="text-[10px] sm:text-xs text-slate-400 font-semibold tracking-wider uppercase -mt-0.5">Perfect Square League</p>
+        </div>
+      </button>
+
+      <!-- Stats, Badges & Controls -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <!-- XP & Streak -->
+        <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold">
+          <span class="text-amber-400">⚡ <span id="hud-xp">0</span> XP</span>
+          <span class="text-slate-600">|</span>
+          <span class="text-orange-400">🔥 <span id="hud-streak">0</span></span>
+        </div>
+
+        <!-- 3 Badge Case -->
+        <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2 py-1" title="League Badges">
+          <div id="badge-1" class="w-7 h-7 rounded-full bg-slate-950 border border-slate-700 flex items-center justify-center text-sm opacity-35 grayscale transition-all" title="Speed Badge (Gym 1)">⚡</div>
+          <div id="badge-2" class="w-7 h-7 rounded-full bg-slate-950 border border-slate-700 flex items-center justify-center text-sm opacity-35 grayscale transition-all" title="Evolution Badge (Gym 2)">💎</div>
+          <div id="badge-3" class="w-7 h-7 rounded-full bg-slate-950 border border-slate-700 flex items-center justify-center text-sm opacity-35 grayscale transition-all" title="Master Badge (Gym 3)">👑</div>
+        </div>
+
+        <!-- Pokédex Button -->
+        <button onclick="openPokedex()" class="rpg-btn bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl border border-indigo-400/50 flex items-center gap-1.5">
+          <span>📖</span><span class="hidden sm:inline">Pokédex</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="btn-sound" onclick="toggleSound()" class="rpg-btn bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold px-2.5 py-1.5 rounded-xl border border-slate-600" title="Toggle Retro Sound">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN APPLICATION ROOT
+       ===================================================================== -->
+  <main id="app-root" class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 flex flex-col">
+    <!-- Dynamic Game Views Render Here -->
+  </main>
+
+  <!-- =====================================================================
+       POKÉDEX MODAL (PERFECT SQUARE REFERENCE)
+       ===================================================================== -->
+  <div id="pokedex-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border-2 border-indigo-500 rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-rose-600 to-indigo-600 px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📖</span>
+          <div>
+            <h2 class="font-rpg text-xl font-extrabold text-white">AlgeMon Pokédex</h2>
+            <p class="text-xs text-indigo-100">Perfect Square Identities Field Guide</p>
+          </div>
+        </div>
+        <button onclick="closePokedex()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+        <!-- Sun / Fire Identity -->
+        <div class="bg-gradient-to-r from-amber-500/15 to-orange-500/10 border border-amber-400/40 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">☀️ Sun / Fire Bond (Plus)</span>
+            <span class="text-xs bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full font-semibold">Packed → Expanded</span>
+          </div>
+          <p class="text-xl sm:text-2xl font-extrabold text-white font-rpg tracking-wide">
+            (a + b)² = a² <span class="text-amber-300">+ 2ab</span> + b²
+          </p>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1.5">Example: <strong class="text-white">(x + 4)² = x² + 8x + 16</strong></p>
+        </div>
+
+        <!-- Shadow / Ghost Identity -->
+        <div class="bg-gradient-to-r from-purple-500/15 to-indigo-500/10 border border-purple-400/40 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-purple-300">👻 Shadow / Ghost Bond (Minus)</span>
+            <span class="text-xs bg-purple-500/20 text-purple-200 px-2 py-0.5 rounded-full font-semibold">Packed → Expanded</span>
+          </div>
+          <p class="text-xl sm:text-2xl font-extrabold text-white font-rpg tracking-wide">
+            (a − b)² = a² <span class="text-purple-300">− 2ab</span> + b²
+          </p>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1.5">Example: <strong class="text-white">(x − 5)² = x² − 10x + 25</strong></p>
+        </div>
+
+        <!-- Core Rules -->
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div class="bg-slate-800/90 border border-emerald-500/40 rounded-2xl p-3.5">
+            <h3 class="text-sm font-extrabold text-emerald-400 mb-1">🛡️ Base Shields (a² & +b²)</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Both <strong class="text-white">a²</strong> and <strong class="text-white">+b²</strong> are <strong>ALWAYS POSITIVE (+)</strong>! Even in (a − b)², (−b)² = +b².
+            </p>
+          </div>
+          <div class="bg-slate-800/90 border border-rose-500/40 rounded-2xl p-3.5">
+            <h3 class="text-sm font-extrabold text-rose-400 mb-1">⚡ Synergy Bond (±2ab)</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Never drop the middle term! (a + b)² is <strong>NOT</strong> a² + b². To complete the square, <strong>halve</strong> the middle coefficient and <strong>square</strong> it!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-950/70 border-t border-slate-800 flex justify-end">
+        <button onclick="closePokedex()" class="rpg-btn bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2 rounded-xl text-sm">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       VICTORY / DEFEAT RESULT MODAL
+       ===================================================================== -->
+  <div id="result-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div id="result-modal-card" class="bg-slate-900 border-2 border-amber-400 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl space-y-4">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       GAME JAVASCRIPT ENGINE
+       ===================================================================== -->
+  <script>
+    /* =========================================================================
+       1. RETRO 8-BIT WEB AUDIO SYNTHESIZER (Safe lazy init on user gesture)
+       ========================================================================= */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureContext() {
+        try {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume();
+          }
+        } catch (err) {
+          // Silently ignore audio restrictions
+        }
+      }
+
+      function playTone(freq, type, duration, delay, vol) {
+        if (!enabled) return;
+        try {
+          ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + (delay || 0);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || 'square';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol || 0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (err) {
+          // Ignore audio errors
+        }
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          if (enabled) playTone(520, 'square', 0.06, 0, 0.06);
+          return enabled;
+        },
+        click() { playTone(520, 'square', 0.05, 0, 0.05); },
+        hit() {
+          playTone(240, 'sawtooth', 0.09, 0, 0.1);
+          playTone(150, 'square', 0.14, 0.06, 0.1);
+        },
+        crit() {
+          playTone(523.25, 'square', 0.08, 0, 0.11);
+          playTone(659.25, 'square', 0.08, 0.07, 0.11);
+          playTone(1046.5, 'square', 0.2, 0.14, 0.13);
+        },
+        miss() {
+          playTone(210, 'sawtooth', 0.14, 0, 0.11);
+          playTone(130, 'sawtooth', 0.24, 0.12, 0.11);
+        },
+        evolve() {
+          const notes = [392, 440, 493.88, 523.25, 659.25, 783.99];
+          notes.forEach((n, i) => playTone(n, 'triangle', 0.13, i * 0.075, 0.12));
+        },
+        shieldBreak() {
+          playTone(880, 'sawtooth', 0.08, 0, 0.12);
+          playTone(440, 'sawtooth', 0.12, 0.06, 0.12);
+          playTone(180, 'square', 0.25, 0.14, 0.14);
+        },
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          const delays = [0, 0.1, 0.2, 0.32, 0.48, 0.6];
+          const durs = [0.09, 0.09, 0.09, 0.14, 0.09, 0.32];
+          notes.forEach((n, i) => playTone(n, 'square', durs[i], delays[i], 0.11));
+        }
+      };
+    })();
+
+    /* =========================================================================
+       2. CUSTOM INLINE SVG ALGEMON CREATURES
+       ========================================================================= */
+    const SVGs = {
+      // Player Partner: Voltix
+      voltix: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-lg">
+          <ellipse cx="60" cy="108" rx="34" ry="8" fill="rgba(0,0,0,0.28)"/>
+          <polygon points="82,82 106,64 95,61 112,40 88,57 97,60" fill="#facc15" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="36,44 22,14 48,34" fill="#fde047" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="22,14 31,23 27,27" fill="#1e293b"/>
+          <polygon points="84,44 98,14 72,34" fill="#fde047" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>
+          <polygon points="98,14 89,23 93,27" fill="#1e293b"/>
+          <circle cx="60" cy="68" r="31" fill="#facc15" stroke="#854d0e" stroke-width="3"/>
+          <ellipse cx="60" cy="78" rx="18" ry="13" fill="#fef08a"/>
+          <circle cx="47" cy="60" r="5.5" fill="#0f172a"/>
+          <circle cx="49" cy="58" r="2" fill="#ffffff"/>
+          <circle cx="73" cy="60" r="5.5" fill="#0f172a"/>
+          <circle cx="75" cy="58" r="2" fill="#ffffff"/>
+          <circle cx="38" cy="70" r="5" fill="#ef4444" opacity="0.85"/>
+          <circle cx="82" cy="70" r="5" fill="#ef4444" opacity="0.85"/>
+          <path d="M54 70 Q60 76 66 70" fill="none" stroke="#854d0e" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`,
+
+      // Gym 1 Opponent: VoltSquare
+      voltSquare: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-lg">
+          <ellipse cx="60" cy="108" rx="34" ry="8" fill="rgba(0,0,0,0.28)"/>
+          <polygon points="60,8 68,26 52,26" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+          <polygon points="16,56 30,48 30,64" fill="#facc15" stroke="#a16207" stroke-width="2"/>
+          <polygon points="104,56 90,48 90,64" fill="#facc15" stroke="#a16207" stroke-width="2"/>
+          <rect x="30" y="30" width="60" height="60" rx="14" fill="#0284c7" stroke="#bae6fd" stroke-width="3"/>
+          <rect x="38" y="38" width="44" height="44" rx="9" fill="#0f172a"/>
+          <polygon points="44,50 56,55 46,60" fill="#facc15"/>
+          <polygon points="76,50 64,55 74,60" fill="#facc15"/>
+          <text x="60" y="76" text-anchor="middle" font-size="14" font-weight="900" fill="#38bdf8">(a±b)²</text>
+        </svg>`,
+
+      // Gym 2 Creature: PolyVee
+      polyVee: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-lg">
+          <ellipse cx="60" cy="108" rx="34" ry="8" fill="rgba(0,0,0,0.28)"/>
+          <ellipse cx="36" cy="34" rx="10" ry="24" transform="rotate(-24 36 34)" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+          <ellipse cx="36" cy="34" rx="5" ry="15" transform="rotate(-24 36 34)" fill="#fef3c7"/>
+          <ellipse cx="84" cy="34" rx="10" ry="24" transform="rotate(24 84 34)" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+          <ellipse cx="84" cy="34" rx="5" ry="15" transform="rotate(24 84 34)" fill="#fef3c7"/>
+          <circle cx="44" cy="84" r="14" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
+          <circle cx="76" cy="84" r="14" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
+          <circle cx="60" cy="88" r="16" fill="#fffbeb" stroke="#78350f" stroke-width="2"/>
+          <circle cx="60" cy="60" r="25" fill="#d97706" stroke="#451a03" stroke-width="2.5"/>
+          <circle cx="49" cy="58" r="5" fill="#1e293b"/>
+          <circle cx="51" cy="56" r="2" fill="#fff"/>
+          <circle cx="71" cy="58" r="5" fill="#1e293b"/>
+          <circle cx="73" cy="56" r="2" fill="#fff"/>
+          <path d="M56 67 Q60 71 64 67" fill="none" stroke="#451a03" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+
+      // Gym 2 Evolved: SylveSquare
+      sylveSquare: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-xl">
+          <ellipse cx="60" cy="108" rx="36" ry="8" fill="rgba(56,189,248,0.35)"/>
+          <polygon points="60,8 66,22 80,22 69,30 73,44 60,36 47,44 51,30 40,22 54,22" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+          <polygon points="34,62 6,42 14,76" fill="#38bdf8" stroke="#0284c7" stroke-width="2.5"/>
+          <polygon points="86,62 114,42 106,76" fill="#38bdf8" stroke="#0284c7" stroke-width="2.5"/>
+          <circle cx="60" cy="68" r="28" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
+          <circle cx="49" cy="64" r="5" fill="#0369a1"/>
+          <circle cx="51" cy="62" r="2" fill="#fff"/>
+          <circle cx="71" cy="64" r="5" fill="#0369a1"/>
+          <circle cx="73" cy="62" r="2" fill="#fff"/>
+          <text x="60" y="84" text-anchor="middle" font-size="14" font-weight="900" fill="#0284c7">x²</text>
+        </svg>`,
+
+      // Gym 2 Team Rocket Decoy
+      rocketDecoy: `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-lg">
+          <ellipse cx="60" cy="108" rx="34" ry="8" fill="rgba(0,0,0,0.3)"/>
+          <circle cx="60" cy="64" r="34" fill="#1e293b" stroke="#f43f5e" stroke-width="3"/>
+          <path d="M26 64 A34 34 0 0 1 94 64 Z" fill="#e11d48"/>
+          <line x1="26" y1="64" x2="94" y2="64" stroke="#0f172a" stroke-width="4"/>
+          <polygon points="38,48 54,56 40,58" fill="#fff"/>
+          <polygon points="82,48 66,56 80,58" fill="#fff"/>
+          <text x="60" y="89" text-anchor="middle" font-size="24" font-weight="900" fill="#fb7185">R</text>
+        </svg>`,
+
+      // Gym 3 Raid Boss: QuadraMew
+      quadraMew: `
+        <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-2xl">
+          <circle cx="70" cy="68" r="54" fill="url(#bossAura)" opacity="0.55"/>
+          <defs>
+            <radialGradient id="bossAura">
+              <stop offset="0%" stop-color="#c084fc"/>
+              <stop offset="70%" stop-color="#4c1d95" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <path d="M92 92 C125 96 130 56 108 42 C96 34 94 50 104 54" fill="none" stroke="#a855f7" stroke-width="9" stroke-linecap="round"/>
+          <polygon points="48,36 38,14 58,30" fill="#e9d5ff" stroke="#581c87" stroke-width="2.5"/>
+          <polygon points="92,36 102,14 82,30" fill="#e9d5ff" stroke="#581c87" stroke-width="2.5"/>
+          <ellipse cx="70" cy="88" rx="22" ry="26" fill="#d8b4fe" stroke="#581c87" stroke-width="3"/>
+          <ellipse cx="70" cy="92" rx="12" ry="16" fill="#7e22ce"/>
+          <circle cx="70" cy="52" r="24" fill="#f3e8ff" stroke="#581c87" stroke-width="3"/>
+          <polygon points="52,48 65,53 54,57" fill="#a855f7"/>
+          <polygon points="88,48 75,53 86,57" fill="#a855f7"/>
+          <circle cx="57" cy="52" r="2" fill="#fff"/>
+          <circle cx="83" cy="52" r="2" fill="#fff"/>
+          <text x="70" y="97" text-anchor="middle" font-size="13" font-weight="900" fill="#fde047">x²</text>
+        </svg>`
+    };
+
+    /* =========================================================================
+       3. QUESTION POOLS (12 Gym 1, 9 Gym 2, 6 Gym 3)
+       ========================================================================= */
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = temp;
+      }
+      return copy;
+    }
+
+    // GYM 1: 6 Monic + 6 Non-Monic = 12 Questions
+    const GYM1_MONIC = [
+      { prompt: '(x + 3)²', a: 'x', b: '+3', a2: 'x²', ab: '+3x', b2: '+9', correct: 'x² + 6x + 9', missing2ab: 'x² + 9', negB2: 'x² + 6x − 9', wrongMid: 'x² + 3x + 9' },
+      { prompt: '(x − 5)²', a: 'x', b: '−5', a2: 'x²', ab: '−5x', b2: '+25', correct: 'x² − 10x + 25', missing2ab: 'x² + 25', negB2: 'x² − 10x − 25', wrongMid: 'x² + 10x + 25' },
+      { prompt: '(x + 7)²', a: 'x', b: '+7', a2: 'x²', ab: '+7x', b2: '+49', correct: 'x² + 14x + 49', missing2ab: 'x² + 49', negB2: 'x² + 14x − 49', wrongMid: 'x² + 7x + 49' },
+      { prompt: '(x − 6)²', a: 'x', b: '−6', a2: 'x²', ab: '−6x', b2: '+36', correct: 'x² − 12x + 36', missing2ab: 'x² + 36', negB2: 'x² − 12x − 36', wrongMid: 'x² − 6x + 36' },
+      { prompt: '(x + 4)²', a: 'x', b: '+4', a2: 'x²', ab: '+4x', b2: '+16', correct: 'x² + 8x + 16', missing2ab: 'x² + 16', negB2: 'x² + 8x − 16', wrongMid: 'x² − 8x + 16' },
+      { prompt: '(x − 8)²', a: 'x', b: '−8', a2: 'x²', ab: '−8x', b2: '+64', correct: 'x² − 16x + 64', missing2ab: 'x² + 64', negB2: 'x² − 16x − 64', wrongMid: 'x² − 8x + 64' }
+    ];
+
+    const GYM1_NONMONIC = [
+      { prompt: '(2x + 3)²', a: '2x', b: '+3', a2: '4x²', ab: '+6x', b2: '+9', correct: '4x² + 12x + 9', missing2ab: '4x² + 9', negB2: '4x² + 12x − 9', wrongMid: '4x² + 6x + 9' },
+      { prompt: '(3x − 2)²', a: '3x', b: '−2', a2: '9x²', ab: '−6x', b2: '+4', correct: '9x² − 12x + 4', missing2ab: '9x² + 4', negB2: '9x² − 12x − 4', wrongMid: '9x² − 6x + 4' },
+      { prompt: '(2x − 5)²', a: '2x', b: '−5', a2: '4x²', ab: '−10x', b2: '+25', correct: '4x² − 20x + 25', missing2ab: '4x² + 25', negB2: '4x² − 20x − 25', wrongMid: '4x² − 10x + 25' },
+      { prompt: '(3x + 4)²', a: '3x', b: '+4', a2: '9x²', ab: '+12x', b2: '+16', correct: '9x² + 24x + 16', missing2ab: '9x² + 16', negB2: '9x² + 24x − 16', wrongMid: '9x² + 12x + 16' },
+      { prompt: '(4x − 1)²', a: '4x', b: '−1', a2: '16x²', ab: '−4x', b2: '+1', correct: '16x² − 8x + 1', missing2ab: '16x² + 1', negB2: '16x² − 8x − 1', wrongMid: '16x² − 4x + 1' },
+      { prompt: '(2x + 7)²', a: '2x', b: '+7', a2: '4x²', ab: '+14x', b2: '+49', correct: '4x² + 28x + 49', missing2ab: '4x² + 49', negB2: '4x² + 28x − 49', wrongMid: '4x² + 14x + 49' }
+    ];
+
+    // GYM 2: Evolution Chamber Encounters
+    const GYM2_POOL = [
+      // Evolution Stone (Missing +b²)
+      { mode: 'stone', expr: 'x² + 8x + [ ? ]', correct: '+16', packed: '(x + 4)²', options: ['+16', '+4', '+64', '−16'], hint: 'Half of +8 is 4, and 4² = +16!' },
+      { mode: 'stone', expr: 'x² − 14x + [ ? ]', correct: '+49', packed: '(x − 7)²', options: ['+49', '−49', '+7', '+196'], hint: 'Half of −14 is −7, and (−7)² = +49 (always positive!).' },
+      { mode: 'stone', expr: 'x² + 10x + [ ? ]', correct: '+25', packed: '(x + 5)²', options: ['+25', '+5', '+100', '−25'], hint: 'Half of +10 is 5, and 5² = +25!' },
+      // Catch & Pack (Reverse Factoring)
+      { mode: 'pack', expr: 'x² − 12x + 36', correct: '(x − 6)²', options: ['(x − 6)²', '(x + 6)²', '(x − 12)²'], hint: 'Half of −12 is −6, and (−6)² = +36, so it packs into (x − 6)²!' },
+      { mode: 'pack', expr: 'x² + 10x + 25', correct: '(x + 5)²', options: ['(x + 5)²', '(x − 5)²', '(x + 10)²'], hint: 'Half of +10 is +5, and 5² = +25, so it packs into (x + 5)²!' },
+      { mode: 'pack', expr: 'x² − 16x + 64', correct: '(x − 8)²', options: ['(x − 8)²', '(x + 8)²', '(x − 4)²'], hint: 'Half of −16 is −8, and (−8)² = +64, so it packs into (x − 8)²!' },
+      // Team Rocket Decoys (Fake Perfect Squares)
+      { mode: 'decoy', expr: 'x² + 6x − 9', options: ['(x + 3)²', '(x − 3)²', '(x + 6)²'], reason: 'Decoy! −9 is negative — the b² shield MUST be positive (+9)!' },
+      { mode: 'decoy', expr: 'x² + 10x + 20', options: ['(x + 5)²', '(x + 10)²', '(x + 4)²'], reason: 'Decoy! Half of 10 is 5, and 5² = 25 — not 20!' },
+      { mode: 'decoy', expr: 'x² − 8x − 16', options: ['(x − 4)²', '(x + 4)²', '(x − 8)²'], reason: 'Decoy! −16 is negative — b² can never be negative!' }
+    ];
+
+    // GYM 3: QuadraMew Raid Boss (Completing the Square)
+    const GYM3_POOL = [
+      {
+        partA: 'x² + 6x', partC: '+ 2',
+        stone: '+9', stoneOpts: ['+9', '+3', '+36', '−9'],
+        balance: '−9', balanceOpts: ['−9', '+9', '−3', '−6'],
+        final: '(x + 3)² − 7', finalOpts: ['(x + 3)² − 7', '(x + 3)² + 11', '(x − 3)² − 7', '(x + 6)² − 7'],
+        step1Hint: 'Half of +6 is 3, and 3² = +9.',
+        step2Hint: 'You added +9 inside, so subtract −9 outside to keep it balanced!',
+        step3Hint: 'x² + 6x + 9 packs to (x + 3)², and −9 + 2 = −7.'
+      },
+      {
+        partA: 'x² − 8x', partC: '+ 5',
+        stone: '+16', stoneOpts: ['+16', '−16', '+4', '+64'],
+        balance: '−16', balanceOpts: ['−16', '+16', '−4', '−8'],
+        final: '(x − 4)² − 11', finalOpts: ['(x − 4)² − 11', '(x − 4)² + 21', '(x + 4)² − 11', '(x − 8)² − 11'],
+        step1Hint: 'Half of −8 is −4, and (−4)² = +16.',
+        step2Hint: 'You added +16, so use Pain Split with −16 to balance!',
+        step3Hint: 'x² − 8x + 16 packs to (x − 4)², and −16 + 5 = −11.'
+      },
+      {
+        partA: 'x² + 10x', partC: '− 3',
+        stone: '+25', stoneOpts: ['+25', '+5', '+100', '−25'],
+        balance: '−25', balanceOpts: ['−25', '+25', '−5', '−10'],
+        final: '(x + 5)² − 28', finalOpts: ['(x + 5)² − 28', '(x + 5)² + 22', '(x − 5)² − 28', '(x + 10)² − 28'],
+        step1Hint: 'Half of +10 is 5, and 5² = +25.',
+        step2Hint: 'You added +25, so subtract −25 outside to balance!',
+        step3Hint: 'x² + 10x + 25 packs to (x + 5)², and −25 − 3 = −28.'
+      },
+      {
+        partA: 'x² − 4x', partC: '+ 7',
+        stone: '+4', stoneOpts: ['+4', '−4', '+2', '+16'],
+        balance: '−4', balanceOpts: ['−4', '+4', '−2', '−7'],
+        final: '(x − 2)² + 3', finalOpts: ['(x − 2)² + 3', '(x − 2)² + 11', '(x + 2)² + 3', '(x − 4)² + 3'],
+        step1Hint: 'Half of −4 is −2, and (−2)² = +4.',
+        step2Hint: 'You added +4, so subtract −4 outside to keep it balanced!',
+        step3Hint: 'x² − 4x + 4 packs to (x − 2)², and −4 + 7 = +3.'
+      },
+      {
+        partA: 'x² + 12x', partC: '+ 10',
+        stone: '+36', stoneOpts: ['+36', '+6', '+144', '−36'],
+        balance: '−36', balanceOpts: ['−36', '+36', '−6', '−12'],
+        final: '(x + 6)² − 26', finalOpts: ['(x + 6)² − 26', '(x + 6)² + 46', '(x − 6)² − 26', '(x + 12)² − 26'],
+        step1Hint: 'Half of +12 is 6, and 6² = +36.',
+        step2Hint: 'You added +36, so subtract −36 outside to balance!',
+        step3Hint: 'x² + 12x + 36 packs to (x + 6)², and −36 + 10 = −26.'
+      },
+      {
+        partA: 'x² − 6x', partC: '− 4',
+        stone: '+9', stoneOpts: ['+9', '−9', '+3', '+36'],
+        balance: '−9', balanceOpts: ['−9', '+9', '−3', '−6'],
+        final: '(x − 3)² − 13', finalOpts: ['(x − 3)² − 13', '(x − 3)² + 5', '(x + 3)² − 13', '(x − 6)² − 13'],
+        step1Hint: 'Half of −6 is −3, and (−3)² = +9.',
+        step2Hint: 'You added +9, so subtract −9 outside to balance!',
+        step3Hint: 'x² − 6x + 9 packs to (x − 3)², and −9 − 4 = −13.'
+      }
+    ];
+
+    /* =========================================================================
+       4. GLOBAL GAME STATE & UTILITIES
+       ========================================================================= */
+    const State = {
+      xp: 0,
+      streak: 0,
+      badges: { gym1: false, gym2: false, gym3: false },
+      timerInterval: null,
+      pendingTimeout: null
+    };
+
+    function clearTimers() {
+      if (State.timerInterval) {
+        clearInterval(State.timerInterval);
+        State.timerInterval = null;
+      }
+      if (State.pendingTimeout) {
+        clearTimeout(State.pendingTimeout);
+        State.pendingTimeout = null;
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-xp').textContent = State.xp;
+      document.getElementById('hud-streak').textContent = State.streak;
+
+      const map = [
+        { id: 'badge-1', earned: State.badges.gym1, cls: ['bg-amber-500/20', 'border-amber-400', 'shadow-[0_0_10px_rgba(251,191,36,0.5)]'] },
+        { id: 'badge-2', earned: State.badges.gym2, cls: ['bg-purple-500/20', 'border-purple-400', 'shadow-[0_0_10px_rgba(192,132,252,0.5)]'] },
+        { id: 'badge-3', earned: State.badges.gym3, cls: ['bg-rose-500/20', 'border-rose-400', 'shadow-[0_0_10px_rgba(244,63,94,0.5)]'] }
+      ];
+
+      map.forEach((b) => {
+        const el = document.getElementById(b.id);
+        if (el && b.earned) {
+          el.classList.remove('opacity-35', 'grayscale');
+          b.cls.forEach((c) => el.classList.add(c));
+        }
+      });
+    }
+
+    function hpBarColor(pct) {
+      if (pct > 50) return 'bg-emerald-500';
+      if (pct > 25) return 'bg-amber-400';
+      return 'bg-rose-500';
+    }
+
+    function toggleSound() {
+      const on = SoundFX.toggle();
+      document.getElementById('btn-sound').textContent = on ? '🔊' : '🔇';
+    }
+
+    function openPokedex() {
+      SoundFX.click();
+      const modal = document.getElementById('pokedex-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePokedex() {
+      SoundFX.click();
+      const modal = document.getElementById('pokedex-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function closeResultModal() {
+      const modal = document.getElementById('result-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function showResultModal({ isVictory, icon, title, subtitle, gymName, replayFn }) {
+      clearTimers();
+      const modal = document.getElementById('result-modal');
+      const card = document.getElementById('result-modal-card');
+      card.className = `bg-slate-900 border-2 ${isVictory ? 'border-amber-400' : 'border-rose-500'} rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl space-y-4`;
+
+      card.innerHTML = `
+        <div class="w-20 h-20 mx-auto rounded-full ${isVictory ? 'bg-amber-500/20 border-2 border-amber-400' : 'bg-rose-500/20 border-2 border-rose-500'} flex items-center justify-center text-4xl shadow-lg">
+          ${icon}
+        </div>
+        <h2 class="font-rpg text-2xl sm:text-3xl font-extrabold ${isVictory ? 'text-amber-300' : 'text-rose-400'}">
+          ${title}
+        </h2>
+        <p class="text-sm text-slate-300 leading-relaxed">${subtitle}</p>
+        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 flex justify-around text-xs sm:text-sm font-bold">
+          <span class="text-amber-400">⚡ ${State.xp} Total XP</span>
+          <span class="text-orange-400">🔥 ${State.streak} Streak</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button id="modal-btn-hub" class="rpg-btn flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm">
+            Return to Hub
+          </button>
+          <button id="modal-btn-replay" class="rpg-btn flex-1 py-3 rounded-2xl ${isVictory ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950' : 'bg-gradient-to-r from-rose-500 to-pink-600 text-white'} font-extrabold text-sm">
+            Play Again
+          </button>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('modal-btn-hub').onclick = () => {
+        closeResultModal();
+        goHome();
+      };
+      document.getElementById('modal-btn-replay').onclick = () => {
+        closeResultModal();
+        replayFn();
+      };
+    }
+
+    function spawnPopup(containerId, text, colorClass) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = `damage-popup font-rpg text-xl sm:text-2xl font-extrabold whitespace-nowrap ${colorClass}`;
+      el.textContent = text;
+      container.appendChild(el);
+      setTimeout(() => {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 1050);
+    }
+
+    function goHome() {
+      SoundFX.click();
+      clearTimers();
+      closeResultModal();
+      renderHub();
+    }
+
+    /* =========================================================================
+       5. LEAGUE HUB VIEW
+       ========================================================================= */
+    function renderHub() {
+      const root = document.getElementById('app-root');
+      root.innerHTML = `
+        <div class="space-y-6">
+          <!-- Hero Banner -->
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-900/90 via-slate-900 to-purple-950/90 border border-indigo-500/40 p-6 sm:p-8 shadow-2xl">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+              <div class="space-y-3 text-center md:text-left max-w-xl">
+                <div class="inline-flex items-center gap-2 bg-indigo-500/20 border border-indigo-400/40 rounded-full px-3 py-1 text-xs font-bold text-indigo-200">
+                  <span>🏆</span> Master (a ± b)² → Completing the Square
+                </div>
+                <h2 class="font-rpg text-3xl sm:text-4xl font-extrabold text-white leading-tight">
+                  Welcome to the <span class="text-amber-300">Perfect Square League</span>!
+                </h2>
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                  The Box Method is a slow Pokédex Scan. Train your partner <strong>Voltix</strong> to recognize <strong class="text-amber-300">a² + 2ab + b²</strong> and <strong class="text-purple-300">a² − 2ab + b²</strong> on sight, collect all 3 Badges, and defeat <strong>QuadraMew</strong>!
+                </p>
+              </div>
+              <div class="w-32 h-32 sm:w-40 sm:h-40 shrink-0 animate-bounce-slow">
+                ${SVGs.voltix}
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Gym Cards -->
+          <div class="grid md:grid-cols-3 gap-4 sm:gap-5">
+            <!-- GYM 1 -->
+            <div class="bg-slate-900/95 border ${State.badges.gym1 ? 'border-amber-400/70' : 'border-slate-700'} rounded-3xl p-5 flex flex-col justify-between shadow-xl hover:border-amber-400 transition-colors">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Gym 1 • Speed</span>
+                  ${State.badges.gym1 ? '<span class="text-xs font-bold text-emerald-400">✓ Speed Badge</span>' : '<span class="text-xs text-slate-400 font-semibold">120 HP Battle</span>'}
+                </div>
+                <div class="w-20 h-20 mx-auto my-2 animate-bounce-slow">${SVGs.voltSquare}</div>
+                <h3 class="font-rpg text-xl font-extrabold text-white mb-1.5 text-center">⚡ The Speed Gym</h3>
+                <p class="text-xs sm:text-sm text-slate-400 leading-relaxed mb-4 text-center">
+                  30s timer with <strong>Tiered Speed Attacks</strong>! Answer fast for <strong>Extreme Speed (40 HP)</strong> or <strong>Quick Attack (25 HP)</strong>.
+                </p>
+              </div>
+              <button onclick="startGym1()" class="rpg-btn w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-sm">
+                Enter Gym 1 →
+              </button>
+            </div>
+
+            <!-- GYM 2 -->
+            <div class="bg-slate-900/95 border ${State.badges.gym2 ? 'border-purple-400/70' : 'border-slate-700'} rounded-3xl p-5 flex flex-col justify-between shadow-xl hover:border-purple-400 transition-colors">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30">Gym 2 • Evolution</span>
+                  ${State.badges.gym2 ? '<span class="text-xs font-bold text-emerald-400">✓ Evolution Badge</span>' : '<span class="text-xs text-slate-400 font-semibold">6 Encounters</span>'}
+                </div>
+                <div class="w-20 h-20 mx-auto my-2 animate-bounce-slow">${SVGs.polyVee}</div>
+                <h3 class="font-rpg text-xl font-extrabold text-white mb-1.5 text-center">💎 Evolution Chamber</h3>
+                <p class="text-xs sm:text-sm text-slate-400 leading-relaxed mb-4 text-center">
+                  Find the missing <strong>+b²</strong> Evolution Stone, pack squares into Poké Balls, and reject <strong>Team Rocket Decoys</strong>!
+                </p>
+              </div>
+              <button onclick="startGym2()" class="rpg-btn w-full py-3 rounded-2xl bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-400 hover:to-indigo-400 text-white font-extrabold text-sm">
+                Enter Gym 2 →
+              </button>
+            </div>
+
+            <!-- GYM 3 -->
+            <div class="bg-slate-900/95 border ${State.badges.gym3 ? 'border-rose-400/70' : 'border-slate-700'} rounded-3xl p-5 flex flex-col justify-between shadow-xl hover:border-rose-400 transition-colors">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30">Gym 3 • Raid Boss</span>
+                  ${State.badges.gym3 ? '<span class="text-xs font-bold text-emerald-400">✓ Master Badge</span>' : '<span class="text-xs text-slate-400 font-semibold">400 HP Boss</span>'}
+                </div>
+                <div class="w-20 h-20 mx-auto my-2 animate-bounce-slow">${SVGs.quadraMew}</div>
+                <h3 class="font-rpg text-xl font-extrabold text-white mb-1.5 text-center">👑 QuadraMew Raid</h3>
+                <p class="text-xs sm:text-sm text-slate-400 leading-relaxed mb-4 text-center">
+                  Master <strong>Completing the Square</strong> in 3 interactive steps (Stone → Pain Split → Pack & Simplify) to shatter its shields!
+                </p>
+              </div>
+              <button onclick="startGym3()" class="rpg-btn w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-extrabold text-sm">
+                Challenge Boss →
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       6. GYM 1: THE SPEED GYM (30-SECOND TIERED SPEED BATTLE)
+       ========================================================================= */
+    let g1 = {};
+
+    function getGym1Tier(timeLeft, boxUsed) {
+      if (boxUsed) {
+        return {
+          label: '💥 Tackle (Slow Scan) — 15 HP',
+          dmg: 15,
+          xp: 15,
+          barClass: 'bg-emerald-400',
+          badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60',
+          hitMsg: 'Hit! Tackle (Slow Scan)! −15 HP'
+        };
+      }
+      if (timeLeft >= 22.0) {
+        return {
+          label: '⚡ Extreme Speed — 40 HP',
+          dmg: 40,
+          xp: 35,
+          barClass: 'bg-amber-400',
+          badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/60',
+          hitMsg: 'CRITICAL! Extreme Speed! −40 HP'
+        };
+      }
+      if (timeLeft >= 12.0) {
+        return {
+          label: '💨 Quick Attack — 25 HP',
+          dmg: 25,
+          xp: 25,
+          barClass: 'bg-sky-400',
+          badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-400/60',
+          hitMsg: 'Super Effective! Quick Attack! −25 HP'
+        };
+      }
+      return {
+        label: '💥 Tackle — 15 HP',
+        dmg: 15,
+        xp: 15,
+        barClass: 'bg-emerald-400',
+        badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60',
+        hitMsg: 'Hit! Tackle! −15 HP'
+      };
+    }
+
+    function buildGym1Deck() {
+      return [...shuffle(GYM1_MONIC), ...shuffle(GYM1_NONMONIC)];
+    }
+
+    function startGym1() {
+      SoundFX.click();
+      clearTimers();
+
+      g1 = {
+        deck: buildGym1Deck(),
+        index: 0,
+        turn: 1,
+        playerHP: 100,
+        enemyHP: 120,
+        enemyMaxHP: 120,
+        timeLeft: 30.0,
+        maxTime: 30.0,
+        boxUsed: false,
+        locked: false,
+        currentChoices: [],
+        feedback: 'Expand fast for ⚡ Extreme Speed (40 HP), 💨 Quick Attack (25 HP), or 💥 Tackle (15 HP)!',
+        feedbackType: 'info'
+      };
+
+      prepareGym1Question();
+      renderGym1();
+      startGym1Timer();
+    }
+
+    function prepareGym1Question() {
+      if (g1.index >= g1.deck.length) {
+        g1.deck = buildGym1Deck();
+        g1.index = 0;
+      }
+      const q = g1.deck[g1.index];
+      g1.currentChoices = shuffle([
+        { text: q.correct, type: 'correct' },
+        { text: q.missing2ab, type: 'missing2ab' },
+        { text: q.negB2, type: 'negB2' },
+        { text: q.wrongMid, type: 'wrongMid' }
+      ]);
+      g1.timeLeft = g1.maxTime;
+      g1.boxUsed = false;
+      g1.locked = false;
+    }
+
+    function startGym1Timer() {
+      clearTimers();
+      State.timerInterval = setInterval(() => {
+        if (g1.locked || g1.boxUsed) return;
+
+        g1.timeLeft = Math.max(0, +(g1.timeLeft - 0.1).toFixed(1));
+        const tier = getGym1Tier(g1.timeLeft, false);
+
+        const bar = document.getElementById('g1-timer-bar');
+        const txt = document.getElementById('g1-timer-txt');
+        const badge = document.getElementById('g1-tier-badge');
+
+        if (bar) {
+          bar.style.width = `${(g1.timeLeft / g1.maxTime) * 100}%`;
+          bar.className = `h-full transition-all duration-100 rounded-full ${tier.barClass}`;
+        }
+        if (txt) txt.textContent = `${g1.timeLeft.toFixed(1)}s`;
+        if (badge) {
+          badge.className = `text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${tier.badgeClass}`;
+          badge.textContent = tier.label;
+        }
+
+        if (g1.timeLeft <= 0) {
+          // Time Up: Opponent strikes for 20 HP & advance to next question
+          SoundFX.miss();
+          g1.locked = true;
+          State.streak = 0;
+          g1.playerHP = Math.max(0, g1.playerHP - 20);
+          updateHUD();
+          g1.feedback = '⏱️ Time Up! VoltSquare struck you for 20 HP! Moving to next question...';
+          g1.feedbackType = 'error';
+          renderGym1('player');
+          spawnPopup('g1-player-slot', '−20 HP', 'text-rose-400');
+
+          if (g1.playerHP <= 0) {
+            State.pendingTimeout = setTimeout(() => {
+              showResultModal({
+                isVictory: false,
+                icon: '💫',
+                title: 'Voltix Fainted!',
+                subtitle: 'VoltSquare overwhelmed you in the Speed Gym. Check the Pokédex and try again!',
+                gymName: 'Gym 1',
+                replayFn: startGym1
+              });
+            }, 700);
+            return;
+          }
+
+          State.pendingTimeout = setTimeout(() => {
+            g1.index++;
+            g1.turn++;
+            prepareGym1Question();
+            g1.feedback = 'Next question! Expand quickly for Extreme Speed (40 HP)!';
+            g1.feedbackType = 'info';
+            renderGym1();
+          }, 1100);
+        }
+      }, 100);
+    }
+
+    function renderGym1(hitTarget = '') {
+      const q = g1.deck[g1.index];
+      const tier = getGym1Tier(g1.timeLeft, g1.boxUsed);
+      const enemyPct = Math.round((g1.enemyHP / g1.enemyMaxHP) * 100);
+
+      const fbStyles = {
+        info: 'bg-slate-800/90 border-slate-600 text-slate-200',
+        success: 'bg-emerald-950/90 border-emerald-400 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-400 text-rose-200',
+        warn: 'bg-amber-950/90 border-amber-400 text-amber-200'
+      };
+
+      const root = document.getElementById('app-root');
+      root.innerHTML = `
+        <div class="space-y-4">
+          <!-- Sub-header -->
+          <div class="flex items-center justify-between">
+            <button onclick="goHome()" class="text-xs sm:text-sm font-bold text-slate-400 hover:text-white">← League Hub</button>
+            <span class="text-xs sm:text-sm font-extrabold text-amber-300 bg-amber-500/15 border border-amber-400/30 px-3 py-1 rounded-full">
+              ⚡ Gym 1: Speed Gym • Turn ${g1.turn}
+            </span>
+          </div>
+
+          <!-- Battle Arena -->
+          <div class="relative rounded-3xl overflow-hidden border-2 border-slate-700 shadow-2xl arena-gym1 p-4 sm:p-6 ${hitTarget === 'player' ? 'animate-shake' : ''}">
+            <div class="grid grid-cols-2 gap-4 items-center">
+              <!-- Player Side -->
+              <div id="g1-player-slot" class="relative flex flex-col items-start">
+                <div class="w-full max-w-[220px] bg-slate-950/90 backdrop-blur border border-slate-600 rounded-2xl p-2.5 shadow-lg">
+                  <div class="flex justify-between text-xs font-extrabold text-white mb-1">
+                    <span>Voltix (You)</span>
+                    <span>${g1.playerHP}/100 HP</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="hp-bar-fill h-full ${hpBarColor(g1.playerHP)}" style="width:${g1.playerHP}%"></div>
+                  </div>
+                </div>
+                <div class="w-28 h-28 sm:w-36 sm:h-36 mt-2 animate-bounce-slow ${hitTarget === 'player' ? 'animate-flash' : ''}">
+                  ${SVGs.voltix}
+                </div>
+              </div>
+
+              <!-- Enemy Side -->
+              <div id="g1-enemy-slot" class="relative flex flex-col items-end">
+                <div class="w-full max-w-[220px] bg-slate-950/90 backdrop-blur border border-slate-600 rounded-2xl p-2.5 shadow-lg">
+                  <div class="flex justify-between text-xs font-extrabold text-white mb-1">
+                    <span>VoltSquare</span>
+                    <span>${g1.enemyHP}/${g1.enemyMaxHP} HP</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="hp-bar-fill h-full ${hpBarColor(enemyPct)}" style="width:${enemyPct}%"></div>
+                  </div>
+                </div>
+                <div class="w-28 h-28 sm:w-36 sm:h-36 mt-2 animate-bounce-slow ${hitTarget === 'enemy' ? 'animate-flash' : ''}">
+                  ${SVGs.voltSquare}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Command Console -->
+          <div class="bg-slate-900/95 border-2 border-indigo-500/40 rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
+            <!-- Prompt & 30s Tiered Timer -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-indigo-300">Expand to Attack!</p>
+                <div class="font-rpg text-3xl sm:text-4xl font-extrabold text-white mt-0.5">${q.prompt}</div>
+              </div>
+
+              <div class="w-full sm:w-80 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="g1-tier-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${tier.badgeClass}">
+                    ${tier.label}
+                  </span>
+                  <span id="g1-timer-txt" class="text-xs sm:text-sm font-mono font-bold text-white">
+                    ${g1.boxUsed ? 'PAUSED' : g1.timeLeft.toFixed(1) + 's'}
+                  </span>
+                </div>
+                <!-- Progress Bar with Vertical Tick Markers at 40% (12s) and 73.3% (22s) -->
+                <div class="relative w-full h-3.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                  <div id="g1-timer-bar" class="h-full ${tier.barClass} rounded-full transition-all duration-100" style="width:${(g1.timeLeft / g1.maxTime) * 100}%"></div>
+                  <div class="absolute top-0 bottom-0 left-[40%] w-0.5 bg-slate-950 z-10" title="12s mark"></div>
+                  <div class="absolute top-0 bottom-0 left-[73.33%] w-0.5 bg-slate-950 z-10" title="22s mark"></div>
+                </div>
+                <div class="flex justify-between text-[10px] font-bold text-slate-400 px-0.5">
+                  <span class="text-emerald-400">Tackle (15)</span>
+                  <span class="text-sky-400">Quick (25)</span>
+                  <span class="text-amber-400">Extreme (40)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Feedback Banner -->
+            <div class="rounded-2xl border px-4 py-2.5 text-xs sm:text-sm font-bold ${fbStyles[g1.feedbackType]}">
+              ${g1.feedback}
+            </div>
+
+            <!-- Box Method 2x2 Grid (Shown when Slow Scan is activated) -->
+            ${g1.boxUsed ? `
+              <div class="bg-slate-800/90 border border-amber-400/50 rounded-2xl p-4">
+                <p class="text-xs font-extrabold uppercase text-amber-300 mb-2 text-center">🔍 Box Method (Slow Scan) — Combine all 4 inner boxes!</p>
+                <div class="grid grid-cols-3 gap-1.5 max-w-xs mx-auto text-center font-bold text-sm">
+                  <div class="p-2 rounded-lg bg-slate-950 text-slate-400">×</div>
+                  <div class="p-2 rounded-lg bg-indigo-900/80 text-indigo-200">${q.a}</div>
+                  <div class="p-2 rounded-lg bg-indigo-900/80 text-indigo-200">${q.b}</div>
+                  <div class="p-2 rounded-lg bg-indigo-900/80 text-indigo-200">${q.a}</div>
+                  <div class="p-2 rounded-lg bg-emerald-900/60 border border-emerald-400/40 text-emerald-200">${q.a2}</div>
+                  <div class="p-2 rounded-lg bg-amber-900/60 border border-amber-400/40 text-amber-200">${q.ab}</div>
+                  <div class="p-2 rounded-lg bg-indigo-900/80 text-indigo-200">${q.b}</div>
+                  <div class="p-2 rounded-lg bg-amber-900/60 border border-amber-400/40 text-amber-200">${q.ab}</div>
+                  <div class="p-2 rounded-lg bg-emerald-900/60 border border-emerald-400/40 text-emerald-200">${q.b2}</div>
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- 4 Move Options -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${g1.currentChoices.map((c) => `
+                <button onclick="answerGym1('${c.type}')" ${g1.locked ? 'disabled' : ''} class="rpg-btn bg-slate-800 hover:bg-indigo-600/80 border-2 border-slate-600 hover:border-indigo-400 rounded-2xl px-4 py-3.5 text-left flex items-center justify-between group">
+                  <span class="font-rpg text-lg sm:text-xl font-extrabold text-white">${c.text}</span>
+                  <span class="text-xs font-bold text-slate-400 group-hover:text-white">ATTACK →</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Box Method Lifeline -->
+            <div class="flex justify-end pt-1">
+              <button onclick="useBoxScan()" ${g1.boxUsed || g1.locked ? 'disabled' : ''} class="rpg-btn bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold px-4 py-2 rounded-xl flex items-center gap-2">
+                <span>🔍</span> Box Method (Slow Scan) <span class="text-[11px] opacity-80">−15 HP • Caps at Tackle</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function useBoxScan() {
+      if (g1.boxUsed || g1.locked) return;
+      SoundFX.miss();
+      g1.boxUsed = true;
+      g1.playerHP = Math.max(0, g1.playerHP - 15);
+      g1.feedback = '🔍 Slow Scan activated! VoltSquare struck first (−15 HP). Timer paused & turn capped at Tackle (15 HP).';
+      g1.feedbackType = 'warn';
+      renderGym1('player');
+      spawnPopup('g1-player-slot', '−15 HP', 'text-amber-400');
+
+      if (g1.playerHP <= 0) {
+        State.pendingTimeout = setTimeout(() => {
+          showResultModal({
+            isVictory: false,
+            icon: '💫',
+            title: 'Voltix Fainted!',
+            subtitle: 'Slow Scan drained your last HP. Try again and use the shortcut!',
+            gymName: 'Gym 1',
+            replayFn: startGym1
+          });
+        }, 650);
+      }
+    }
+
+    function answerGym1(type) {
+      if (g1.locked) return;
+
+      if (type === 'correct') {
+        g1.locked = true;
+        State.streak++;
+        const tier = getGym1Tier(g1.timeLeft, g1.boxUsed);
+        State.xp += tier.xp;
+        g1.enemyHP = Math.max(0, g1.enemyHP - tier.dmg);
+        updateHUD();
+
+        if (tier.dmg === 40) SoundFX.crit();
+        else SoundFX.hit();
+
+        g1.feedback = `${tier.hitMsg} (+${tier.xp} XP)`;
+        g1.feedbackType = 'success';
+        renderGym1('enemy');
+        spawnPopup('g1-enemy-slot', `−${tier.dmg} HP`, tier.dmg === 40 ? 'text-amber-300' : 'text-sky-300');
+
+        State.pendingTimeout = setTimeout(() => {
+          if (g1.enemyHP <= 0) {
+            State.badges.gym1 = true;
+            updateHUD();
+            SoundFX.victory();
+            showResultModal({
+              isVictory: true,
+              icon: '⚡',
+              title: 'Speed Badge Earned!',
+              subtitle: 'You defeated VoltSquare and mastered fast expansion of (a + b)² and (a − b)²!',
+              gymName: 'Gym 1',
+              replayFn: startGym1
+            });
+          } else {
+            g1.index++;
+            g1.turn++;
+            prepareGym1Question();
+            g1.feedback = 'Next turn! Expand fast for Extreme Speed (40 HP)!';
+            g1.feedbackType = 'info';
+            renderGym1();
+          }
+        }, 1050);
+      } else {
+        SoundFX.miss();
+        State.streak = 0;
+        g1.playerHP = Math.max(0, g1.playerHP - 20);
+        updateHUD();
+
+        if (type === 'missing2ab') {
+          g1.feedback = '❌ Broken Bond! You forgot the ±2ab middle term! (−20 HP)';
+        } else if (type === 'negB2') {
+          g1.feedback = '❌ Shield Crack! b² is ALWAYS positive (+)! (−20 HP)';
+        } else {
+          g1.feedback = '❌ Check the middle term: multiply a × b × 2 and watch the sign! (−20 HP)';
+        }
+        g1.feedbackType = 'error';
+        renderGym1('player');
+        spawnPopup('g1-player-slot', '−20 HP', 'text-rose-400');
+
+        if (g1.playerHP <= 0) {
+          g1.locked = true;
+          State.pendingTimeout = setTimeout(() => {
+            showResultModal({
+              isVictory: false,
+              icon: '💫',
+              title: 'Voltix Fainted!',
+              subtitle: 'Remember: (a ± b)² = a² ± 2ab + b². Review the Pokédex and rematch VoltSquare!',
+              gymName: 'Gym 1',
+              replayFn: startGym1
+            });
+          }, 700);
+        }
+      }
+    }
+
+    /* =========================================================================
+       7. GYM 2: THE EVOLUTION CHAMBER (6 RANDOMIZED ENCOUNTERS)
+       ========================================================================= */
+    let g2 = {};
+
+    function startGym2() {
+      SoundFX.click();
+      clearTimers();
+
+      // Pick 2 stones, 2 packs, 2 decoys, then shuffle
+      const stones = shuffle(GYM2_POOL.filter((q) => q.mode === 'stone')).slice(0, 2);
+      const packs = shuffle(GYM2_POOL.filter((q) => q.mode === 'pack')).slice(0, 2);
+      const decoys = shuffle(GYM2_POOL.filter((q) => q.mode === 'decoy')).slice(0, 2);
+
+      g2 = {
+        encounters: shuffle([...stones, ...packs, ...decoys]),
+        index: 0,
+        playerHP: 100,
+        locked: false,
+        evolved: false,
+        currentOptions: [],
+        feedback: 'Complete the square to evolve PolyVee, pack real squares, and reject Team Rocket Decoys!',
+        feedbackType: 'info'
+      };
+
+      prepareGym2Encounter();
+      renderGym2();
+    }
+
+    function prepareGym2Encounter() {
+      const enc = g2.encounters[g2.index];
+      g2.currentOptions = shuffle(enc.options);
+      g2.locked = false;
+      g2.evolved = false;
+    }
+
+    function renderGym2(hitTarget = '') {
+      const enc = g2.encounters[g2.index];
+      const isStone = enc.mode === 'stone';
+      const isDecoy = enc.mode === 'decoy';
+
+      let spriteSVG = SVGs.polyVee;
+      if (g2.evolved) spriteSVG = SVGs.sylveSquare;
+      else if (isDecoy && g2.locked) spriteSVG = SVGs.rocketDecoy;
+
+      const fbStyles = {
+        info: 'bg-slate-800/90 border-slate-600 text-slate-200',
+        success: 'bg-emerald-950/90 border-emerald-400 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-400 text-rose-200'
+      };
+
+      const root = document.getElementById('app-root');
+      root.innerHTML = `
+        <div class="space-y-4">
+          <!-- Sub-header -->
+          <div class="flex items-center justify-between">
+            <button onclick="goHome()" class="text-xs sm:text-sm font-bold text-slate-400 hover:text-white">← League Hub</button>
+            <span class="text-xs sm:text-sm font-extrabold text-purple-300 bg-purple-500/15 border border-purple-400/30 px-3 py-1 rounded-full">
+              💎 Gym 2: Evolution Chamber • Encounter ${g2.index + 1}/6
+            </span>
+          </div>
+
+          <!-- Chamber Arena -->
+          <div class="relative rounded-3xl overflow-hidden border-2 border-purple-500/50 shadow-2xl arena-gym2 p-5 sm:p-7 ${hitTarget === 'player' ? 'animate-shake' : ''}">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <!-- Player HP -->
+              <div id="g2-player-slot" class="relative w-full sm:w-56 bg-slate-950/85 backdrop-blur border border-purple-400/40 rounded-2xl p-3">
+                <div class="flex justify-between text-xs font-extrabold text-white mb-1">
+                  <span>Trainer HP</span>
+                  <span>${g2.playerHP}/100</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="hp-bar-fill h-full ${hpBarColor(g2.playerHP)}" style="width:${g2.playerHP}%"></div>
+                </div>
+                <div class="mt-2 flex gap-1">
+                  ${g2.encounters.map((_, i) => `
+                    <div class="h-1.5 flex-1 rounded-full ${i < g2.index ? 'bg-emerald-400' : i === g2.index ? 'bg-amber-300' : 'bg-slate-700'}"></div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Creature Display -->
+              <div id="g2-creature-slot" class="relative flex flex-col items-center">
+                <div class="w-32 h-32 sm:w-40 sm:h-40 ${g2.evolved ? 'animate-evolve' : 'animate-bounce-slow'}">
+                  ${spriteSVG}
+                </div>
+                <span class="mt-1 text-xs font-extrabold uppercase tracking-wider bg-slate-950/80 text-purple-200 px-3 py-1 rounded-full border border-purple-400/40">
+                  ${g2.evolved ? '✨ Evolved into SylveSquare!' : isStone ? '💎 Needs Evolution Stone' : '🔴 Wild Quadratic Appeared!'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Command Console -->
+          <div class="bg-slate-900/95 border-2 border-purple-500/40 rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
+            <div class="text-center">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-purple-300">
+                ${isStone ? 'Find the Missing +b² Evolution Stone!' : 'Pack into a Poké Ball — OR Reject if it is a Team Rocket Decoy!'}
+              </p>
+              <div class="font-rpg text-3xl sm:text-4xl font-extrabold text-white mt-1.5 bg-slate-950/70 inline-block px-6 py-2.5 rounded-2xl border border-slate-700">
+                ${enc.expr}
+              </div>
+            </div>
+
+            <!-- Feedback -->
+            <div class="rounded-2xl border px-4 py-2.5 text-xs sm:text-sm font-bold ${fbStyles[g2.feedbackType]}">
+              ${g2.feedback}
+            </div>
+
+            <!-- Options Grid -->
+            <div class="grid grid-cols-2 ${isStone ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3">
+              ${g2.currentOptions.map((opt) => `
+                <button onclick="answerGym2('${opt}')" ${g2.locked ? 'disabled' : ''} class="rpg-btn bg-slate-800 hover:bg-purple-600/80 border-2 border-slate-600 hover:border-purple-400 rounded-2xl py-3.5 px-3 text-center font-rpg text-lg sm:text-xl font-extrabold text-white">
+                  ${isStone ? '💎 ' : '🔴 '}${opt}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Dedicated Reject Decoy Button for Pack/Decoy Encounters -->
+            ${!isStone ? `
+              <button onclick="answerGym2('REJECT')" ${g2.locked ? 'disabled' : ''} class="rpg-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 border border-rose-400/50 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2">
+                <span>🚫</span> Reject Decoy! (Not a Perfect Square)
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function answerGym2(choice) {
+      if (g2.locked) return;
+      const enc = g2.encounters[g2.index];
+      const isCorrect = (enc.mode === 'decoy' && choice === 'REJECT') || (enc.mode !== 'decoy' && choice === enc.correct);
+
+      if (isCorrect) {
+        g2.locked = true;
+        State.streak++;
+        State.xp += 30;
+        updateHUD();
+
+        if (enc.mode === 'stone') {
+          g2.evolved = true;
+          SoundFX.evolve();
+          g2.feedback = `✨ Evolution Complete! ${enc.expr.replace('[ ? ]', enc.correct)} = ${enc.packed}! (+30 XP)`;
+        } else if (enc.mode === 'pack') {
+          g2.evolved = true;
+          SoundFX.crit();
+          g2.feedback = `🔴 Gotcha! ${enc.expr} packed cleanly into ${enc.correct}! (+30 XP)`;
+        } else {
+          SoundFX.crit();
+          g2.feedback = `🚫 Great catch! ${enc.reason} (+30 XP)`;
+        }
+        g2.feedbackType = 'success';
+        renderGym2();
+        spawnPopup('g2-creature-slot', '+30 XP', 'text-amber-300');
+
+        State.pendingTimeout = setTimeout(() => {
+          g2.index++;
+          if (g2.index >= g2.encounters.length) {
+            State.badges.gym2 = true;
+            updateHUD();
+            SoundFX.victory();
+            showResultModal({
+              isVictory: true,
+              icon: '💎',
+              title: 'Evolution Badge Earned!',
+              subtitle: 'You mastered finding +b², reverse factoring, and spotting Team Rocket Decoys!',
+              gymName: 'Gym 2',
+              replayFn: startGym2
+            });
+          } else {
+            prepareGym2Encounter();
+            g2.feedback = 'Next encounter! Stay sharp!';
+            g2.feedbackType = 'info';
+            renderGym2();
+          }
+        }, 1250);
+      } else {
+        SoundFX.miss();
+        State.streak = 0;
+        g2.playerHP = Math.max(0, g2.playerHP - 20);
+        updateHUD();
+
+        if (enc.mode === 'decoy') {
+          g2.feedback = `❌ Trap sprung! ${enc.reason} Hit "Reject Decoy!" (−20 HP)`;
+        } else if (choice === 'REJECT') {
+          g2.feedback = `❌ Wait — that IS a real Perfect Square! ${enc.hint} (−20 HP)`;
+        } else {
+          g2.feedback = `❌ Not quite! Hint: ${enc.hint} (−20 HP)`;
+        }
+        g2.feedbackType = 'error';
+        renderGym2('player');
+        spawnPopup('g2-player-slot', '−20 HP', 'text-rose-400');
+
+        if (g2.playerHP <= 0) {
+          g2.locked = true;
+          State.pendingTimeout = setTimeout(() => {
+            showResultModal({
+              isVictory: false,
+              icon: '💫',
+              title: 'Out of HP!',
+              subtitle: 'Remember: halve the middle number and square it for +b², and watch out for negative b² decoys!',
+              gymName: 'Gym 2',
+              replayFn: startGym2
+            });
+          }, 750);
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. GYM 3: QUADRAMEW RAID BOSS (COMPLETING THE SQUARE)
+       ========================================================================= */
+    let g3 = {};
+
+    function startGym3() {
+      SoundFX.click();
+      clearTimers();
+
+      g3 = {
+        rounds: shuffle(GYM3_POOL).slice(0, 4),
+        index: 0,
+        step: 1, // 1 = Stone, 2 = Pain Split Balance, 3 = Pack & Simplify
+        bossHP: 400,
+        bossMaxHP: 400,
+        playerHP: 100,
+        locked: false,
+        stepOpts: [],
+        feedback: 'Step 1: Ignore the constant at the end. Pick the +(b/2)² Evolution Stone to complete the square!',
+        feedbackType: 'info'
+      };
+
+      prepareGym3Step();
+      renderGym3();
+    }
+
+    function prepareGym3Step() {
+      const r = g3.rounds[g3.index];
+      if (g3.step === 1) g3.stepOpts = shuffle(r.stoneOpts);
+      else if (g3.step === 2) g3.stepOpts = shuffle(r.balanceOpts);
+      else g3.stepOpts = shuffle(r.finalOpts);
+      g3.locked = false;
+    }
+
+    function renderGym3(hitTarget = '') {
+      const r = g3.rounds[g3.index];
+      const bossPct = Math.round((g3.bossHP / g3.bossMaxHP) * 100);
+
+      // Live Evolving Equation Banner
+      let eqHTML = '';
+      if (g3.step === 1) {
+        eqHTML = `
+          <span class="text-sky-300">${r.partA}</span>
+          <span class="text-amber-300 bg-amber-500/20 border border-amber-400/50 px-2 py-0.5 rounded-lg mx-1">[ +? ]</span>
+          <span class="text-slate-400">${r.partC}</span>
+        `;
+      } else if (g3.step === 2) {
+        eqHTML = `
+          <span class="text-emerald-300">(${r.partA} ${r.stone})</span>
+          <span class="text-rose-300 bg-rose-500/20 border border-rose-400/50 px-2 py-0.5 rounded-lg mx-1">[ −? ]</span>
+          <span class="text-slate-300">${r.partC}</span>
+        `;
+      } else {
+        eqHTML = `
+          <span class="text-emerald-300">(${r.partA} ${r.stone})</span>
+          <span class="text-rose-300 mx-1">${r.balance}</span>
+          <span class="text-slate-200">${r.partC}</span>
+          <span class="text-amber-300 ml-2">= ?</span>
+        `;
+      }
+
+      const stepTitles = {
+        1: 'Step 1/3 • Evolution Stone (Complete x² ± bx)',
+        2: 'Step 2/3 • Pain Split (Balance the Equation!)',
+        3: 'Step 3/3 • Pack & Simplify (Shatter the Shield!)'
+      };
+
+      const fbStyles = {
+        info: 'bg-slate-800/90 border-slate-600 text-slate-200',
+        success: 'bg-emerald-950/90 border-emerald-400 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-400 text-rose-200'
+      };
+
+      const root = document.getElementById('app-root');
+      root.innerHTML = `
+        <div class="space-y-4">
+          <!-- Sub-header -->
+          <div class="flex items-center justify-between">
+            <button onclick="goHome()" class="text-xs sm:text-sm font-bold text-slate-400 hover:text-white">← League Hub</button>
+            <span class="text-xs sm:text-sm font-extrabold text-rose-300 bg-rose-500/15 border border-rose-400/30 px-3 py-1 rounded-full">
+              👑 Gym 3: QuadraMew Raid • Shield ${g3.index + 1}/4
+            </span>
+          </div>
+
+          <!-- Boss Arena -->
+          <div class="relative rounded-3xl overflow-hidden border-2 border-indigo-500/60 shadow-2xl arena-gym3 p-4 sm:p-6 ${hitTarget === 'player' ? 'animate-shake' : ''}">
+            <div class="grid grid-cols-2 gap-4 items-center">
+              <!-- Player Side -->
+              <div id="g3-player-slot" class="relative flex flex-col items-start">
+                <div class="w-full max-w-[210px] bg-slate-950/90 border border-slate-600 rounded-2xl p-2.5 shadow-lg">
+                  <div class="flex justify-between text-xs font-extrabold text-white mb-1">
+                    <span>Voltix (You)</span>
+                    <span>${g3.playerHP}/100 HP</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="hp-bar-fill h-full ${hpBarColor(g3.playerHP)}" style="width:${g3.playerHP}%"></div>
+                  </div>
+                </div>
+                <div class="w-24 h-24 sm:w-32 sm:h-32 mt-2 animate-bounce-slow ${hitTarget === 'player' ? 'animate-flash' : ''}">
+                  ${SVGs.voltix}
+                </div>
+              </div>
+
+              <!-- Raid Boss Side -->
+              <div id="g3-boss-slot" class="relative flex flex-col items-end">
+                <div class="w-full max-w-[230px] bg-slate-950/90 border border-purple-500/60 rounded-2xl p-2.5 shadow-lg">
+                  <div class="flex justify-between text-xs font-extrabold text-purple-200 mb-1">
+                    <span>👑 QuadraMew</span>
+                    <span>${g3.bossHP}/${g3.bossMaxHP} HP</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="hp-bar-fill h-full bg-gradient-to-r from-fuchsia-500 to-purple-500" style="width:${bossPct}%"></div>
+                  </div>
+                </div>
+                <div class="w-32 h-32 sm:w-40 sm:h-40 mt-1 animate-bounce-slow ${hitTarget === 'boss' ? 'animate-flash' : ''}">
+                  ${SVGs.quadraMew}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Completing the Square Console -->
+          <div class="bg-slate-900/95 border-2 border-rose-500/40 rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
+            <!-- Step Progress Pills -->
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-rose-300">${stepTitles[g3.step]}</span>
+              <div class="flex gap-1.5">
+                <span class="w-7 h-2 rounded-full ${g3.step >= 1 ? 'bg-amber-400' : 'bg-slate-700'}"></span>
+                <span class="w-7 h-2 rounded-full ${g3.step >= 2 ? 'bg-rose-400' : 'bg-slate-700'}"></span>
+                <span class="w-7 h-2 rounded-full ${g3.step >= 3 ? 'bg-emerald-400' : 'bg-slate-700'}"></span>
+              </div>
+            </div>
+
+            <!-- Live Evolving Equation Banner -->
+            <div class="bg-slate-950/85 border border-indigo-500/40 rounded-2xl py-4 px-4 text-center font-rpg text-2xl sm:text-3xl font-extrabold tracking-wide overflow-x-auto">
+              ${eqHTML}
+            </div>
+
+            <!-- Feedback -->
+            <div class="rounded-2xl border px-4 py-2.5 text-xs sm:text-sm font-bold ${fbStyles[g3.feedbackType]}">
+              ${g3.feedback}
+            </div>
+
+            <!-- Step Options -->
+            <div class="grid grid-cols-2 gap-3">
+              ${g3.stepOpts.map((opt) => `
+                <button onclick="answerGym3('${opt}')" ${g3.locked ? 'disabled' : ''} class="rpg-btn bg-slate-800 hover:bg-rose-600/80 border-2 border-slate-600 hover:border-rose-400 rounded-2xl py-3.5 px-3 text-center font-rpg text-lg sm:text-xl font-extrabold text-white">
+                  ${opt}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function answerGym3(choice) {
+      if (g3.locked) return;
+      const r = g3.rounds[g3.index];
+
+      if (g3.step === 1) {
+        if (choice === r.stone) {
+          SoundFX.hit();
+          State.xp += 15;
+          updateHUD();
+          g3.step = 2;
+          g3.feedback = `💎 Stone placed (${r.stone})! Now use Pain Split: subtract the same amount outside to keep it balanced!`;
+          g3.feedbackType = 'success';
+          prepareGym3Step();
+          renderGym3();
+        } else {
+          handleGym3Wrong(r.step1Hint);
+        }
+      } else if (g3.step === 2) {
+        if (choice === r.balance) {
+          SoundFX.hit();
+          State.xp += 15;
+          updateHUD();
+          g3.step = 3;
+          g3.feedback = `⚖️ Equation balanced (${r.balance})! Final strike: pack the bracket into (x ± h)² and simplify the constants!`;
+          g3.feedbackType = 'success';
+          prepareGym3Step();
+          renderGym3();
+        } else {
+          handleGym3Wrong(r.step2Hint);
+        }
+      } else if (g3.step === 3) {
+        if (choice === r.final) {
+          g3.locked = true;
+          SoundFX.shieldBreak();
+          State.streak++;
+          State.xp += 50;
+          g3.bossHP = Math.max(0, g3.bossHP - 100);
+          updateHUD();
+
+          g3.feedback = `💥 SHIELD SHATTERED! ${r.partA} ${r.partC} = ${r.final}! QuadraMew took 100 HP damage! (+50 XP)`;
+          g3.feedbackType = 'success';
+          renderGym3('boss');
+          spawnPopup('g3-boss-slot', '−100 HP', 'text-amber-300');
+
+          State.pendingTimeout = setTimeout(() => {
+            g3.index++;
+            if (g3.bossHP <= 0 || g3.index >= g3.rounds.length) {
+              State.badges.gym3 = true;
+              updateHUD();
+              SoundFX.victory();
+              showResultModal({
+                isVictory: true,
+                icon: '👑',
+                title: 'Master Badge Earned!',
+                subtitle: 'You defeated QuadraMew and mastered Completing the Square! You are a Perfect Square Champion!',
+                gymName: 'Gym 3',
+                replayFn: startGym3
+              });
+            } else {
+              g3.step = 1;
+              g3.feedback = 'New Corrupted Shield! Step 1: Pick the +(b/2)² Evolution Stone!';
+              g3.feedbackType = 'info';
+              prepareGym3Step();
+              renderGym3();
+            }
+          }, 1350);
+        } else {
+          handleGym3Wrong(r.step3Hint);
+        }
+      }
+    }
+
+    function handleGym3Wrong(hint) {
+      SoundFX.miss();
+      State.streak = 0;
+      g3.playerHP = Math.max(0, g3.playerHP - 15);
+      updateHUD();
+      g3.feedback = `❌ QuadraMew countered (−15 HP)! Hint: ${hint}`;
+      g3.feedbackType = 'error';
+      renderGym3('player');
+      spawnPopup('g3-player-slot', '−15 HP', 'text-rose-400');
+
+      if (g3.playerHP <= 0) {
+        g3.locked = true;
+        State.pendingTimeout = setTimeout(() => {
+          showResultModal({
+            isVictory: false,
+            icon: '💫',
+            title: 'Defeated by QuadraMew!',
+            subtitle: 'Completing the Square takes practice: Stone (+(b/2)²) → Pain Split (−(b/2)²) → Pack & Simplify!',
+            gymName: 'Gym 3',
+            replayFn: startGym3
+          });
+        }, 750);
+      }
+    }
+
+    /* =========================================================================
+       9. INITIALIZE ON WINDOW LOAD
+       ========================================================================= */
+    window.onload = function () {
+      updateHUD();
+      renderHub();
+    };
+  </script>
+</body>
+</html>
